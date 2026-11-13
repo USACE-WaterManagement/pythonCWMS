@@ -30,6 +30,7 @@ from javax.swing import (
 from hec.serversuite import ServerSuiteUtil
 from hec2.rts.script import RTS
 from hec2.rts.ui import ForecastTab
+from hec2.rts.ui.tree import ModelAlternativeTreeNode
 from mil.army.usace.hec.serversuite.cda import CdaAuthenticationSource
 
 
@@ -64,6 +65,9 @@ MANAGED_ENVIRONMENT = (
     "RTS_ACTIVE_FORECAST_DSS",
     "RTS_ACTIVE_RUN",
     "RTS_ACTIVE_RUN_KEY",
+    "RTS_SELECTED_MODEL_ALTERNATIVE",
+    "RTS_SELECTED_MODEL_ALTERNATIVE_PROGRAM",
+    "RTS_SELECTED_MODEL_ALTERNATIVE_F_PART",
     "RTS_START_TIME",
     "RTS_EXTRACT_START_TIME",
     "RTS_FORECAST_TIME",
@@ -310,6 +314,7 @@ def add_rts_context_environment(child_env):
         "current_module": None,
         "active_forecast": None,
         "active_run": None,
+        "selected_model_alternative": None,
         "time_window": None,
     }
 
@@ -335,6 +340,34 @@ def add_rts_context_environment(child_env):
         child_env["RTS_CURRENT_MODULE"] = module_name
 
     if isinstance(current_module, ForecastTab):
+        selected_path = current_module.getSelectedTreePath()
+        selected_node = (
+            selected_path.getLastPathComponent()
+            if selected_path is not None
+            else None
+        )
+        if isinstance(selected_node, ModelAlternativeTreeNode):
+            model_alternative = selected_node.getModelAlternative()
+            f_part = model_alternative.getFpart()
+            model_alternative_context = {
+                "name": str(model_alternative.getName()),
+                "program": str(model_alternative.getProgram()),
+                "f_part": str(f_part) if f_part is not None else None,
+            }
+            context[
+                "selected_model_alternative"
+            ] = model_alternative_context
+            child_env["RTS_SELECTED_MODEL_ALTERNATIVE"] = (
+                model_alternative_context["name"]
+            )
+            child_env["RTS_SELECTED_MODEL_ALTERNATIVE_PROGRAM"] = (
+                model_alternative_context["program"]
+            )
+            if model_alternative_context["f_part"] is not None:
+                child_env["RTS_SELECTED_MODEL_ALTERNATIVE_F_PART"] = (
+                    model_alternative_context["f_part"]
+                )
+
         forecast = current_module.getForecast()
         if forecast is not None:
             forecast_context = {

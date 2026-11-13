@@ -148,6 +148,11 @@ snapshot with this shape:
     "name": "Run 1",
     "key": "..."
   },
+  "selected_model_alternative": {
+    "name": "Forecast",
+    "program": "HEC-HMS",
+    "f_part": "C1"
+  },
   "time_window": {
     "startTime": "2026-11-01T00:00:00-05:00",
     "extractStartTime": "2026-11-01T06:00:00-06:00",
@@ -168,6 +173,7 @@ The same available values are also exported individually:
 | Module | `RTS_CURRENT_MODULE` |
 | Forecast | `RTS_ACTIVE_FORECAST`, `RTS_ACTIVE_FORECAST_DIRECTORY`, `RTS_ACTIVE_FORECAST_DSS` |
 | Run | `RTS_ACTIVE_RUN`, `RTS_ACTIVE_RUN_KEY` |
+| Selected model alternative | `RTS_SELECTED_MODEL_ALTERNATIVE`, `RTS_SELECTED_MODEL_ALTERNATIVE_PROGRAM`, `RTS_SELECTED_MODEL_ALTERNATIVE_F_PART` |
 | Time window | `RTS_START_TIME`, `RTS_EXTRACT_START_TIME`, `RTS_FORECAST_TIME`, `RTS_END_TIME` |
 
 Times are ISO-8601 values with a UTC offset in the watershed time zone. A
@@ -179,6 +185,20 @@ import os
 
 context = json.loads(os.environ["RTS_CONTEXT_JSON"])
 ```
+
+When a model alternative is highlighted in the forecast tree, its DSS F-part
+is available directly:
+
+```python
+import os
+
+f_part = os.environ[
+    "RTS_SELECTED_MODEL_ALTERNATIVE_F_PART"
+]
+```
+
+The selected model alternative variables are omitted when the highlighted
+forecast-tree node is not a model alternative.
 
 ### Troubleshooting
 
