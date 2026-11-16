@@ -112,6 +112,19 @@ def get_active_cda():
     return source, factory
 
 
+def is_active_cda_connected():
+    """Return whether RTS has a connected CDA source and factory."""
+    if not ServerSuiteUtil.isConnected():
+        return False
+
+    try:
+        get_active_cda()
+    except Exception:
+        return False
+
+    return True
+
+
 def get_token_remaining_seconds(oauth_token):
     """Return the access token's remaining lifetime."""
     access_token = oauth_token.getAccessToken()
@@ -709,7 +722,7 @@ def _start_script(script, argument_text):
     allow_disconnected_cda = False
     if (
         script.get("cda", CDA_NONE) == CDA_AUTH
-        and not ServerSuiteUtil.isConnected()
+        and not is_active_cda_connected()
     ):
         choice = JOptionPane.showConfirmDialog(
             None,

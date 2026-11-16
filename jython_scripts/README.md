@@ -197,14 +197,14 @@ cwms.init_session(
 office_id = os.environ["OFFICE"]
 ```
 
-If RTS reports that it is not connected to CDA, the launcher asks whether to
-run the script anyway. Choosing **No** cancels the launch. Choosing **Yes**
-bypasses the RTS connection-state check for that run. The launcher uses the
-active CDA source and cached OAuth context when they are still available. If
-CDA context preparation fails, it reports the reason in the output window and
-starts the child without CDA environment variables. This is useful for scripts
-that are configred to fall back to another data source
-when CDA requests fail.
+If RTS does not have an active CDA source and data-access factory, the launcher
+asks whether to run the script anyway. Choosing **No** cancels the launch.
+Choosing **Yes** bypasses the CDA connection check for that run. The launcher
+uses the active CDA source and cached OAuth context when they are still
+available. If CDA context preparation fails, it reports the reason in the
+output window and starts the child without CDA environment variables. This is
+useful for scripts that are configured to fall back to another data source when
+CDA requests fail.
 
 Before constructing a child environment, the launcher removes all CDA and RTS
 variables that it manages. It then adds only the capabilities requested by the selected entry, preventing a `CDA_NONE` or `CDA_ENDPOINT` script from
@@ -301,6 +301,9 @@ forecast-tree node is not a model alternative.
   one-click launcher that resolves its script from the watershed directory.
 - `This script requires an active RTS CDA connection`: select a CDA connection
   in RTS or change the entry to `CDA_NONE`.
+- Changes to `rts_cpython_bridge.py` are not visible in an RTS session that
+  already imported it: restart RTS to reload the bridge. Jython compiles the
+  module automatically; do not manually generate a class file.
 - Token or authentication errors: log out of CDA in RTS, log back in, and
   launch the script again.
 - `Python script not found`: correct the absolute `path` in the selected
