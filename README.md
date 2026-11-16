@@ -71,7 +71,10 @@ Packages included in releases are defined by [base requirements](requirements/ba
 Jython is still used inside RTS to launch external CPython processes. Configure
 the `SCRIPTS` list in
 [example_python_script_launcher.py](jython_scripts/example_python_script_launcher.py)
-to provide a script menu, editable arguments, optional CDA credentials, and an optional snapshot of the active RTS forecast context. The launcher is
+to provide a script menu, or use
+[example_direct_python_script_launcher.py](jython_scripts/example_direct_python_script_launcher.py)
+for a one-click RTS button. Both entry points support optional CDA credentials
+and an optional snapshot of the active RTS forecast context. The launcher is
 RTS-specific and does not run in HEC-DSSVue.
 
 See the [RTS launcher guide](jython_scripts/README.md#rts-cpython-launcher) for configuration, child-process environment variables, security considerations, and troubleshooting.

@@ -35,8 +35,19 @@ For an unattended replacement, use `Install-PythonCWMS.cmd -Force`.
 
 ## RTS CPython launcher
 
-[`example_python_script_launcher.py`](example_python_script_launcher.py) is a
-Jython 2.7 launcher for running external CPython scripts from RTS. It provides:
+The RTS launcher is split into a reusable Jython 2.7 bridge and small entry
+points:
+
+- [`rts_cpython_bridge.py`](rts_cpython_bridge.py) contains CDA
+  authentication, RTS context collection, CPython process execution, and the
+  live output window.
+- [`example_python_script_launcher.py`](example_python_script_launcher.py)
+  provides the dropdown menu and editable arguments.
+- [`example_direct_python_script_launcher.py`](example_direct_python_script_launcher.py)
+  launches one configured script immediately for use with an RTS script
+  button.
+
+Together they provide:
 
 - A menu of configured scripts with editable command-line arguments.
 - Live, combined standard output and error output in a Swing window.
@@ -57,18 +68,30 @@ running child process.
 3. Confirm that `%PYTHON_CWMS_HOME%\python.exe` exists.
 4. Log in to a CDA connection in RTS before running an entry configured with
    `CDA_AUTH`.
+5. Put `rts_cpython_bridge.py` in a stable directory. Set the
+   `RTS_CPYTHON_BRIDGE_HOME` user environment variable to that directory and
+   restart RTS, or edit `BRIDGE_DIRECTORY` near the top of each entry point.
+
+RTS evaluates button scripts as strings and does not automatically add the
+entry-point file's directory to Jython's module search path. The entry points
+therefore validate the configured bridge directory and add it to `sys.path`
+before importing the bridge. Merely keeping the files beside each other is not
+sufficient unless that directory is already on Jython's path.
 
 ### Configure scripts
 
 Edit the `SCRIPTS` list near the top of the launcher. Each entry requires
-`name`, `path`, and `args`. The `cda` and `rts_context` options default to
-`CDA_NONE` and `False`.
+`name` and `path`. An absolute `path` can be used by itself. A relative `path`
+requires an absolute `script_directory` from which it will be resolved. The
+`args`, `cda`, and `rts_context` options default to an empty string,
+`CDA_NONE`, and `False`.
 
 ```python
 SCRIPTS = [
     {
         "name": "Local DSS Utility",
-        "path": r"C:\code\tools\local_dss_utility.py",
+        "path": "local_dss_utility.py",
+        "script_directory": r"C:\code\tools",
         "args": r'--file "C:\data\forecast.dss"',
         "cda": CDA_NONE,
         "rts_context": True,
@@ -91,6 +114,47 @@ operator edit arguments for that run without changing the configured default.
 Each child starts with its script directory as the working directory and uses
 `%PYTHON_CWMS_HOME%\python.exe -u`. Standard error is merged into standard
 output and streamed to the output window.
+
+### Configure a one-click button
+
+Copy and rename
+[`example_direct_python_script_launcher.py`](example_direct_python_script_launcher.py)
+for each dedicated RTS button. Edit its single `SCRIPT` dictionary using the
+same fields shown above, then configure the RTS button to run that entry-point
+file.
+
+```python
+import os
+import sys
+
+BRIDGE_DIRECTORY = os.environ.get(
+    "RTS_CPYTHON_BRIDGE_HOME",
+    r"C:\code\pythonCWMS\jython_scripts",
+)
+if BRIDGE_DIRECTORY not in sys.path:
+    sys.path.insert(0, BRIDGE_DIRECTORY)
+
+from rts_cpython_bridge import CDA_AUTH, launch_script
+
+SCRIPT_DIRECTORY = BRIDGE_DIRECTORY
+
+SCRIPT = {
+    "name": "Daily Regulation Sheet",
+    "path": os.path.join(SCRIPT_DIRECTORY, "daily_reg_sheet.py"),
+    "args": "report --open",
+    "cda": CDA_AUTH,
+    "rts_context": False,
+}
+
+launch_script(SCRIPT)
+```
+
+Clicking the button bypasses the dropdown and argument editor. The live output
+window still opens so progress and errors remain visible. The direct entry
+point and dropdown use the same bridge, including the one-child-process limit
+and CDA credential handling. When all files are together, leave
+`SCRIPT_DIRECTORY` set to `BRIDGE_DIRECTORY`. Otherwise, set it to the
+absolute directory containing the target CPython script.
 
 ### CDA access
 
@@ -118,6 +182,15 @@ cwms.init_session(
 
 office_id = os.environ["OFFICE"]
 ```
+
+If RTS reports that it is not connected to CDA, the launcher asks whether to
+run the script anyway. Choosing **No** cancels the launch. Choosing **Yes**
+bypasses the RTS connection-state check for that run. The launcher uses the
+active CDA source and cached OAuth context when they are still available. If
+CDA context preparation fails, it reports the reason in the output window and
+starts the child without CDA environment variables. This is useful for scripts
+that are configred to fall back to another data source
+when CDA requests fail.
 
 Before constructing a child environment, the launcher removes all CDA and RTS
 variables that it manages. It then adds only the capabilities requested by the selected entry, preventing a `CDA_NONE` or `CDA_ENDPOINT` script from
