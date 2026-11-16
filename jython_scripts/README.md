@@ -68,9 +68,10 @@ running child process.
 3. Confirm that `%PYTHON_CWMS_HOME%\python.exe` exists.
 4. Log in to a CDA connection in RTS before running an entry configured with
    `CDA_AUTH`.
-5. Put `rts_cpython_bridge.py` in a stable directory. Set the
-   `RTS_CPYTHON_BRIDGE_HOME` user environment variable to that directory and
-   restart RTS, or edit `BRIDGE_DIRECTORY` near the top of each entry point.
+5. Confirm that `rts_cpython_bridge.py` exists in the installed
+   `jython_scripts` directory beside the `python` directory. To keep the
+   bridge elsewhere, set the `RTS_CPYTHON_BRIDGE_HOME` user environment
+   variable to that directory and restart RTS.
 
 RTS evaluates button scripts as strings and does not automatically add the
 entry-point file's directory to Jython's module search path. The entry points
@@ -127,10 +128,14 @@ file.
 import os
 import sys
 
-BRIDGE_DIRECTORY = os.environ.get(
-    "RTS_CPYTHON_BRIDGE_HOME",
-    r"C:\code\pythonCWMS\jython_scripts",
-)
+PYTHON_HOME_ENV = "PYTHON_CWMS_HOME"
+BRIDGE_DIRECTORY_ENV = "RTS_CPYTHON_BRIDGE_HOME"
+BRIDGE_DIRECTORY = os.environ.get(BRIDGE_DIRECTORY_ENV)
+if not BRIDGE_DIRECTORY:
+    BRIDGE_DIRECTORY = os.path.join(
+        os.path.dirname(os.path.normpath(os.environ[PYTHON_HOME_ENV])),
+        "jython_scripts",
+    )
 if BRIDGE_DIRECTORY not in sys.path:
     sys.path.insert(0, BRIDGE_DIRECTORY)
 
@@ -280,6 +285,9 @@ forecast-tree node is not a model alternative.
 - `Python executable not found`: verify that `PYTHON_CWMS_HOME` points to the
   directory containing `python.exe`, normally
   `C:\hec\python\pythonCWMS\python`.
+- `RTS CPython bridge not found`: verify that the bridge is installed under
+  `%PYTHON_CWMS_HOME%\..\jython_scripts`, or set
+  `RTS_CPYTHON_BRIDGE_HOME` to its directory.
 - `This script requires an active RTS CDA connection`: select a CDA connection
   in RTS or change the entry to `CDA_NONE`.
 - Token or authentication errors: log out of CDA in RTS, log back in, and

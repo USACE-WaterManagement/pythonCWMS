@@ -18,11 +18,19 @@ from javax.swing import (
 )
 
 
+PYTHON_HOME_ENV = "PYTHON_CWMS_HOME"
 BRIDGE_DIRECTORY_ENV = "RTS_CPYTHON_BRIDGE_HOME"
-BRIDGE_DIRECTORY = os.environ.get(
-    BRIDGE_DIRECTORY_ENV,
-    r"C:\code\pythonCWMS\jython_scripts",
-)
+BRIDGE_DIRECTORY = os.environ.get(BRIDGE_DIRECTORY_ENV)
+if not BRIDGE_DIRECTORY:
+    python_home = os.environ.get(PYTHON_HOME_ENV)
+    if not python_home:
+        raise RuntimeError(
+            "%s environment variable is not set" % PYTHON_HOME_ENV
+        )
+    BRIDGE_DIRECTORY = os.path.join(
+        os.path.dirname(os.path.normpath(python_home)),
+        "jython_scripts",
+    )
 BRIDGE_PATH = os.path.join(
     BRIDGE_DIRECTORY,
     "rts_cpython_bridge.py",
