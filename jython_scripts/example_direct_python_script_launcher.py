@@ -6,6 +6,8 @@
 import os
 import sys
 
+from hec2.rts.script import RTS
+
 
 PYTHON_HOME_ENV = "PYTHON_CWMS_HOME"
 BRIDGE_DIRECTORY_ENV = "RTS_CPYTHON_BRIDGE_HOME"
@@ -38,7 +40,14 @@ if BRIDGE_DIRECTORY not in sys.path:
 from rts_cpython_bridge import CDA_AUTH, launch_script
 
 
-SCRIPT_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+watershed = RTS.getWatershed()
+if watershed is None:
+    raise RuntimeError("No RTS watershed is open")
+
+SCRIPT_DIRECTORY = os.path.join(
+    str(watershed.getProjectDirectory()),
+    "scripts",
+)
 
 SCRIPT = {
     "name": "Daily Regulation Sheet",

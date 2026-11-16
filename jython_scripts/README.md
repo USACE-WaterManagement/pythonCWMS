@@ -128,6 +128,8 @@ file.
 import os
 import sys
 
+from hec2.rts.script import RTS
+
 PYTHON_HOME_ENV = "PYTHON_CWMS_HOME"
 BRIDGE_DIRECTORY_ENV = "RTS_CPYTHON_BRIDGE_HOME"
 BRIDGE_DIRECTORY = os.environ.get(BRIDGE_DIRECTORY_ENV)
@@ -141,7 +143,14 @@ if BRIDGE_DIRECTORY not in sys.path:
 
 from rts_cpython_bridge import CDA_AUTH, launch_script
 
-SCRIPT_DIRECTORY = BRIDGE_DIRECTORY
+watershed = RTS.getWatershed()
+if watershed is None:
+    raise RuntimeError("No RTS watershed is open")
+
+SCRIPT_DIRECTORY = os.path.join(
+    str(watershed.getProjectDirectory()),
+    "scripts",
+)
 
 SCRIPT = {
     "name": "Daily Regulation Sheet",
@@ -157,9 +166,9 @@ launch_script(SCRIPT)
 Clicking the button bypasses the dropdown and argument editor. The live output
 window still opens so progress and errors remain visible. The direct entry
 point and dropdown use the same bridge, including the one-child-process limit
-and CDA credential handling. When all files are together, leave
-`SCRIPT_DIRECTORY` set to `BRIDGE_DIRECTORY`. Otherwise, set it to the
-absolute directory containing the target CPython script.
+and CDA credential handling. By default, `SCRIPT_DIRECTORY` is the `scripts`
+directory under the active RTS watershed. Set it to another absolute directory
+when the target CPython script is stored elsewhere.
 
 ### CDA access
 
@@ -288,6 +297,8 @@ forecast-tree node is not a model alternative.
 - `RTS CPython bridge not found`: verify that the bridge is installed under
   `%PYTHON_CWMS_HOME%\..\jython_scripts`, or set
   `RTS_CPYTHON_BRIDGE_HOME` to its directory.
+- `No RTS watershed is open`: open the target watershed before using a
+  one-click launcher that resolves its script from the watershed directory.
 - `This script requires an active RTS CDA connection`: select a CDA connection
   in RTS or change the entry to `CDA_NONE`.
 - Token or authentication errors: log out of CDA in RTS, log back in, and
