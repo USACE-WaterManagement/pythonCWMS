@@ -1,7 +1,8 @@
 # RTS Jython 2.7 one-click entry point for one external CPython script.
 #
-# Set BRIDGE_DIRECTORY to the directory containing rts_cpython_bridge.py, then
-# assign this file to an RTS script button.
+# The bridge is found beside Python CWMS by default. Set
+# RTS_CPYTHON_BRIDGE_HOME to override its directory, then assign this file to
+# an RTS script button.
 
 import os
 import sys
@@ -44,15 +45,26 @@ watershed = RTS.getWatershed()
 if watershed is None:
     raise RuntimeError("No RTS watershed is open")
 
+# Keep watershed-owned CPython scripts separate from Jython entry points.
 SCRIPT_DIRECTORY = os.path.join(
     str(watershed.getProjectDirectory()),
     "scripts",
+    "python",
 )
+
+DOWNLOAD_DIRECTORY = os.path.join(os.environ["USERPROFILE"], "Downloads")
 
 SCRIPT = {
     "name": "Daily Regulation Sheet",
-    "path": os.path.join(SCRIPT_DIRECTORY, "daily_reg_sheet.py"),
-    "args": "report --open",
+    "path": os.path.join(
+        SCRIPT_DIRECTORY,
+        "daily_reg_sheet_python.py",
+    ),
+    "args": (
+        'report --output-dir "{}" --no-log-file --open'.format(
+            DOWNLOAD_DIRECTORY
+        )
+    ),
     "cda": CDA_AUTH,
     "rts_context": False,
 }

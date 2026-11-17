@@ -1,6 +1,7 @@
 # RTS Jython 2.7 menu for launching configured external CPython scripts.
 #
-# Set BRIDGE_DIRECTORY to the directory containing rts_cpython_bridge.py.
+# The bridge is found beside Python CWMS by default. Set
+# RTS_CPYTHON_BRIDGE_HOME to override its directory.
 
 import os
 import sys
@@ -16,6 +17,8 @@ from javax.swing import (
     JTextField,
     SwingUtilities,
 )
+
+from hec2.rts.script import RTS
 
 
 PYTHON_HOME_ENV = "PYTHON_CWMS_HOME"
@@ -61,19 +64,30 @@ from rts_cpython_bridge import (
 #   cda=CDA_AUTH      Refresh, then pass RTS OAuth access/refresh credentials.
 #   rts_context=True  Pass a snapshot of the current watershed/forecast/run.
 #   script_directory  Absolute base directory for a relative path.
+watershed = RTS.getWatershed()
+if watershed is None:
+    raise RuntimeError("No RTS watershed is open")
+
+# Keep watershed-owned CPython scripts separate from Jython entry points.
+SCRIPT_DIRECTORY = os.path.join(
+    str(watershed.getProjectDirectory()),
+    "scripts",
+    "python",
+)
+
 SCRIPTS = [
     {
         "name": "Get MN DNR Data",
-        "path": r"C:\code\mvp-wm-cwbi-jobs\python\get_mndnr.py",
+        "path": "get_mndnr.py",
+        "script_directory": SCRIPT_DIRECTORY,
         "args": "-d 1",
         "cda": CDA_AUTH,
         "rts_context": False,
     },
     {
         "name": "Get MN DNR Data - Selected Locations",
-        "path": (
-            r"C:\code\mvp-wm-cwbi-jobs\python\get_mndnr.py"
-        ),
+        "path": "get_mndnr.py",
+        "script_directory": SCRIPT_DIRECTORY,
         "args": "-d 3 -l TMCM5 SPFM5",
         "cda": CDA_AUTH,
         "rts_context": False,
@@ -92,10 +106,11 @@ SCRIPTS = [
 
 # Examples for additional entries:
 #
-# Local DSS script using the current watershed path, but no CDA variables:
+# CPython scripts stored with the watershed use SCRIPT_DIRECTORY:
 # {
 #     "name": "Local DSS Utility",
-#     "path": r"C:\code\tools\local_dss_utility.py",
+#     "path": "local_dss_utility.py",
+#     "script_directory": SCRIPT_DIRECTORY,
 #     "args": "",
 #     "cda": CDA_NONE,
 #     "rts_context": True,

@@ -58,7 +58,8 @@ Together they provide:
 
 The launcher uses RTS-specific classes and is not compatible with HEC-DSSVue.
 It runs one child process at a time. Closing the output window does not stop a
-running child process.
+running child process. To launch CPython from HEC-DSSVue instead, use the
+separate [DSSVue launcher](#hec-dssvue-cpython-launcher).
 
 ### Prerequisites
 
@@ -87,12 +88,33 @@ requires an absolute `script_directory` from which it will be resolved. The
 `args`, `cda`, and `rts_context` options default to an empty string,
 `CDA_NONE`, and `False`.
 
+The recommended watershed layout stores CPython scripts under
+`<watershed>\scripts\python`. This keeps them grouped with the watershed while
+distinguishing them from the Jython entry points that RTS evaluates. The
+directory is only an organization convention; the CPython scripts can also run
+from a terminal or HEC-DSSVue. The example menu resolves that directory from
+the watershed currently open in RTS:
+
 ```python
+import os
+
+from hec2.rts.script import RTS
+
+watershed = RTS.getWatershed()
+if watershed is None:
+    raise RuntimeError("No RTS watershed is open")
+
+SCRIPT_DIRECTORY = os.path.join(
+    str(watershed.getProjectDirectory()),
+    "scripts",
+    "python",
+)
+
 SCRIPTS = [
     {
         "name": "Local DSS Utility",
         "path": "local_dss_utility.py",
-        "script_directory": r"C:\code\tools",
+        "script_directory": SCRIPT_DIRECTORY,
         "args": r'--file "C:\data\forecast.dss"',
         "cda": CDA_NONE,
         "rts_context": True,
@@ -106,6 +128,10 @@ SCRIPTS = [
     },
 ]
 ```
+
+An absolute path remains appropriate when a script is shared outside the
+watershed. A launcher that uses `SCRIPT_DIRECTORY` requires an open watershed
+when it starts.
 
 Use an empty string for `args` when a script takes no arguments. The launcher
 splits the argument text using Windows-style quoting and passes an argument
@@ -150,12 +176,22 @@ if watershed is None:
 SCRIPT_DIRECTORY = os.path.join(
     str(watershed.getProjectDirectory()),
     "scripts",
+    "python",
 )
+
+DOWNLOAD_DIRECTORY = os.path.join(os.environ["USERPROFILE"], "Downloads")
 
 SCRIPT = {
     "name": "Daily Regulation Sheet",
-    "path": os.path.join(SCRIPT_DIRECTORY, "daily_reg_sheet.py"),
-    "args": "report --open",
+    "path": os.path.join(
+        SCRIPT_DIRECTORY,
+        "daily_reg_sheet_python.py",
+    ),
+    "args": (
+        'report --output-dir "{}" --no-log-file --open'.format(
+            DOWNLOAD_DIRECTORY
+        )
+    ),
     "cda": CDA_AUTH,
     "rts_context": False,
 }
@@ -166,9 +202,9 @@ launch_script(SCRIPT)
 Clicking the button bypasses the dropdown and argument editor. The live output
 window still opens so progress and errors remain visible. The direct entry
 point and dropdown use the same bridge, including the one-child-process limit
-and CDA credential handling. By default, `SCRIPT_DIRECTORY` is the `scripts`
-directory under the active RTS watershed. Set it to another absolute directory
-when the target CPython script is stored elsewhere.
+and CDA credential handling. By default, `SCRIPT_DIRECTORY` is the
+`scripts\python` directory under the active RTS watershed. Set it to another
+absolute directory when the target CPython script is stored elsewhere.
 
 ### CDA access
 
@@ -307,8 +343,53 @@ forecast-tree node is not a model alternative.
 - Token or authentication errors: log out of CDA in RTS, log back in, and
   launch the script again.
 - `Python script not found`: correct the absolute `path` in the selected
-  `SCRIPTS` entry.
+  `SCRIPTS` entry, or confirm that the relative script exists under the
+  configured `script_directory` (by default,
+  `<watershed>\scripts\python`).
 
 The authenticated mode reads RTS's cached token provider through Java
 reflection to avoid opening another interactive login. That implementation
 detail may need updating when moving the launcher to a different RTS release.
+
+## HEC-DSSVue CPython launcher
+
+Use
+[`example_dssvue_python_script_launcher.py`](example_dssvue_python_script_launcher.py)
+to start a CPython script from HEC-DSSVue. This entry point is intentionally
+separate from `rts_cpython_bridge.py` because DSSVue does not provide the RTS
+watershed, forecast, and CDA authentication classes used by the bridge.
+
+Edit `SCRIPT_DIRECTORY` to select the location of the CPython script. It does
+not need to be in an RTS watershed:
+
+```python
+SCRIPT_DIRECTORY = r"C:\code\python-tools"
+```
+
+A DSSVue button can also launch a script stored under an RTS watershed without
+opening that watershed in RTS. Configure the watershed path explicitly:
+
+```python
+SCRIPT_DIRECTORY = os.path.join(
+    r"C:\watersheds\example",
+    "scripts",
+    "python",
+)
+```
+
+If the CPython script and Jython launcher are stored together, use:
+
+```python
+SCRIPT_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+```
+
+The example passes arguments as a list so directories containing spaces do not
+require manual quoting. It waits for the child process and leaves standard
+output and error attached to the DSSVue script console.
+
+The DSSVue launcher inherits normal environment variables but does not copy
+credentials or context from RTS. A CPython script that calls CDA must obtain
+its own credentials, such as `CDA_ACCESS_TOKEN` or `CDA_API_KEY`, from its
+environment or its normal authentication workflow. As with the RTS launchers,
+restart DSSVue after installing Python CWMS so it can see
+`PYTHON_CWMS_HOME`.
